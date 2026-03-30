@@ -2,81 +2,49 @@
 
 One-command installer for [OpenClaw](https://openclaw.ai) — the open-source personal AI agent framework.
 
-Your bot. Your machine. Your data.
+**Your bot. Your machine. Your data.**
 
 ---
 
 ## Quick Install
 
 ```bash
-curl -fsSL https://get.openclaw.ai/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/bitintelligence0/openclaw-install/main/install.sh | bash
 ```
 
-That's it. The script auto-detects your OS (macOS or Linux) and handles everything.
+Auto-detects macOS or Linux. Takes about a minute.
 
 ---
 
 ## What You'll Need
 
-Before running, grab these two things (takes ~2 minutes):
-
-1. **OpenRouter API key** → [openrouter.ai/keys](https://openrouter.ai/keys)  
-   Gives your bot access to Claude, GPT-4, Gemini, and more. Pay-as-you-go, no subscription.
-
-2. **Telegram bot token** → Message [@BotFather](https://t.me/BotFather) on Telegram → `/newbot`  
-   This is how you'll talk to your bot.
+1. **OpenRouter API key** → [openrouter.ai/keys](https://openrouter.ai/keys)
+2. **Telegram bot token** → Message [@BotFather](https://t.me/BotFather) → `/newbot`
 
 ---
 
-## What It Does
+## What It Installs
 
-```
-[1/6] Checks your system (macOS or Linux)
-[2/6] Installs Node.js if needed
-[3/6] Installs OpenClaw
-[4/6] Configures your bot with your API keys
-[5/6] Installs starter workspace + core skills
-[6/6] Starts the gateway service
-```
+- OpenClaw (via npm)
+- Node.js v22 if not already installed
+- Configures Telegram + OpenRouter
+- Starts the gateway as a background service
 
-After install, your bot is live on Telegram and ready to chat.
+No starter kit. No third-party connection. Just vanilla OpenClaw on your machine.
 
 ---
 
-## Manual / Scripted Install
+## Want Monitoring, Auto-Repair & Skills?
 
-If you'd rather download first and inspect before running:
-
-```bash
-curl -fsSL https://get.openclaw.ai/install.sh -o install.sh
-# review install.sh
-bash install.sh
-```
-
-Or pass keys as flags (useful for automation):
-
-```bash
-bash install.sh --or-key sk-or-... --tg-token 123456:ABC... --name mybot
-```
+Check out [ClawMechanic](https://clawmechanic.ai) — managed hosting and intelligence layer for OpenClaw bots.
 
 ---
 
 ## Uninstall
 
 ```bash
-curl -fsSL https://get.openclaw.ai/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/bitintelligence0/openclaw-install/main/uninstall.sh | bash
 ```
-
-Removes OpenClaw, the gateway service, and your workspace. Fully reversible.
-
----
-
-## After Install
-
-- Message your bot on Telegram to start
-- Run `openclaw tui` to open the terminal UI
-- Check logs: `openclaw gateway logs`
-- Status: `openclaw gateway status`
 
 ---
 
@@ -88,13 +56,3 @@ Removes OpenClaw, the gateway service, and your workspace. Fully reversible.
 | Other Linux | ✅ |
 | macOS | ✅ |
 | Windows (WSL2) | 🔜 |
-
----
-
-## Powered by ClawMechanic
-
-The starter kit and skills included in this installer are curated by [ClawMechanic](https://clawmechanic.ai) — managed hosting, monitoring, and skills for OpenClaw bots.
-
-- [clawmechanic.ai](https://clawmechanic.ai)
-- [openclaw.ai](https://openclaw.ai)
-- [clawhub.com](https://clawhub.com) — skill marketplace

@@ -6,17 +6,17 @@
 #  Just OpenRouter + Telegram and you're live.
 #
 #  Usage:
-#    curl -fsSL https://get.openclaw.ai/install.sh | bash
+#    curl -fsSL https://raw.githubusercontent.com/bitintelligence0/openclaw-install/main/install.sh | bash
 #
 #  Or download-first (recommended):
-#    curl -fsSL https://get.openclaw.ai/install.sh -o install.sh && bash install.sh
+#    curl -fsSL https://raw.githubusercontent.com/bitintelligence0/openclaw-install/main/install.sh -o install.sh && bash install.sh
 # =============================================================================
 
 # ── Re-exec with real TTY if piped ───────────────────────────────────────────
 if [ -p /dev/stdin ] || [ ! -t 0 ]; then
   if [ -z "${OPENCLAW_REEXEC:-}" ]; then
     TMPSCRIPT=$(mktemp /tmp/openclaw-install.XXXXXX)
-    curl -fsSL https://get.openclaw.ai/install.sh -o "$TMPSCRIPT" 2>/dev/null
+    curl -fsSL https://raw.githubusercontent.com/bitintelligence0/openclaw-install/main/install.sh -o "$TMPSCRIPT" 2>/dev/null
     chmod +x "$TMPSCRIPT"
     export OPENCLAW_REEXEC=1
     exec bash "$TMPSCRIPT" "$@" </dev/tty
@@ -28,7 +28,7 @@ set -euo pipefail
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
 CYAN='\033[0;36m'; BOLD='\033[1m'; DIM='\033[2m'; NC='\033[0m'
 
-TOTAL_STEPS=6; CURRENT_STEP=0
+TOTAL_STEPS=5; CURRENT_STEP=0
 step()    { CURRENT_STEP=$((CURRENT_STEP+1)); echo ""; echo -e "${GREEN}[$CURRENT_STEP/$TOTAL_STEPS]${NC} ${BOLD}$1${NC}"; }
 info()    { echo -e "  ${CYAN}→ $1${NC}"; }
 success() { echo -e "  ${GREEN}✓ $1${NC}"; }
@@ -37,7 +37,6 @@ error()   { echo -e "  ${RED}✗ $1${NC}" >&2; exit 1; }
 
 MIN_NODE_MAJOR=18
 OPENCLAW_HOME="$HOME/.openclaw"
-STARTER_KIT_URL="https://get.openclaw.ai/starter-kit.tar.gz"
 
 OPENROUTER_KEY=""; TELEGRAM_TOKEN=""; BOT_NAME=""
 
@@ -73,7 +72,7 @@ BOT_NAME="${BOT_NAME:-mybot}"
 echo ""
 echo -e "  ${DIM}Setting up $BOT_NAME — takes about a minute...${NC}"
 
-# ── [1/6] System check ────────────────────────────────────────────────────────
+# ── [1/5] System check ───────────────────────────────────────────────────────
 step "Checking system"
 OS="$(uname -s)"
 [[ "$OS" == "Linux" || "$OS" == "Darwin" ]] || error "Linux or macOS required"
@@ -84,7 +83,7 @@ if [[ "$OS" == "Linux" ]]; then
   SWAP_TOTAL=$(free -b 2>/dev/null | awk '/Swap:/{print $2}' || echo "1")
   MEM_TOTAL=$(free -b 2>/dev/null | awk '/Mem:/{print $2}' || echo "9999999999")
   if [[ "$SWAP_TOTAL" -eq 0 && "$MEM_TOTAL" -lt 2147483648 ]]; then
-    info "Low RAM — adding swap..."
+    info "Low RAM detected — adding 1GB swap..."
     if [[ ! -f /swapfile ]]; then
       fallocate -l 1G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=1024 >/dev/null 2>&1
       chmod 600 /swapfile && mkswap /swapfile >/dev/null 2>&1
@@ -95,7 +94,7 @@ if [[ "$OS" == "Linux" ]]; then
   fi
 fi
 
-# ── [2/6] Node.js ─────────────────────────────────────────────────────────────
+# ── [2/5] Node.js ────────────────────────────────────────────────────────────
 step "Checking Node.js"
 NODE_OK=false
 if command -v node &>/dev/null; then
@@ -105,7 +104,7 @@ fi
 if [[ "$NODE_OK" == "false" ]]; then
   info "Installing Node.js v22..."
   if [[ "$OS" == "Darwin" ]]; then
-    command -v brew &>/dev/null || error "Homebrew required: brew.sh"
+    command -v brew &>/dev/null || error "Homebrew required: https://brew.sh"
     brew install node >/dev/null 2>&1
   else
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates >/dev/null 2>&1
@@ -115,7 +114,7 @@ if [[ "$NODE_OK" == "false" ]]; then
 fi
 success "Node.js $(node --version)"
 
-# ── [3/6] Install OpenClaw ────────────────────────────────────────────────────
+# ── [3/5] Install OpenClaw ───────────────────────────────────────────────────
 step "Installing OpenClaw"
 if command -v openclaw &>/dev/null; then
   success "OpenClaw $(openclaw --version 2>/dev/null) already installed"
@@ -133,7 +132,7 @@ else
 fi
 OPENCLAW_BIN=$(which openclaw)
 
-# ── [4/6] Configure ───────────────────────────────────────────────────────────
+# ── [4/5] Configure ──────────────────────────────────────────────────────────
 step "Configuring"
 mkdir -p "$OPENCLAW_HOME/secrets"
 chmod 700 "$OPENCLAW_HOME/secrets"
@@ -190,37 +189,7 @@ cat > "$OPENCLAW_HOME/agents/main/agent/auth-profiles.json" << AUTHEOF
 AUTHEOF
 success "OpenClaw configured"
 
-# ── [5/6] Starter kit + skills ────────────────────────────────────────────────
-step "Installing workspace"
-WORKSPACE="$OPENCLAW_HOME/workspace"
-mkdir -p "$WORKSPACE"
-if curl -fsSL "$STARTER_KIT_URL" -o /tmp/starter-kit.tar.gz 2>/dev/null; then
-  tar -xzf /tmp/starter-kit.tar.gz -C "$WORKSPACE" --skip-old-files 2>/dev/null || \
-    tar -xzf /tmp/starter-kit.tar.gz -C "$WORKSPACE" 2>/dev/null || true
-  rm -f /tmp/starter-kit.tar.gz
-  success "Starter kit installed"
-else
-  success "Workspace ready"
-fi
-
-CORE_SKILLS="ddg-web-search in-depth-research memory-tiering clawhub"
-SKILL_OK=0
-for skill in $CORE_SKILLS; do
-  if $OPENCLAW_BIN skills install "$skill" >/dev/null 2>&1; then
-    SKILL_OK=$((SKILL_OK+1)); info "$skill"
-  else
-    sleep 3
-    if $OPENCLAW_BIN skills install "$skill" >/dev/null 2>&1; then
-      SKILL_OK=$((SKILL_OK+1)); info "$skill"
-    else
-      warn "$skill (failed)"
-    fi
-  fi
-  sleep 1
-done
-success "Skills ready ($SKILL_OK/4)"
-
-# ── [6/6] Start gateway ───────────────────────────────────────────────────────
+# ── [5/5] Start gateway ──────────────────────────────────────────────────────
 step "Starting gateway"
 export OPENROUTER_API_KEY="$OPENROUTER_KEY"
 export OPENCLAW_GATEWAY_TOKEN="$GATEWAY_TOKEN"
@@ -245,10 +214,10 @@ echo -e "${CYAN}╠════════════════════�
 echo -e "${CYAN}║${NC}                                              ${CYAN}║${NC}"
 echo -e "${CYAN}║${NC}  ${BOLD}1.${NC} Message your bot on Telegram             ${CYAN}║${NC}"
 echo -e "${CYAN}║${NC}  ${BOLD}2.${NC} Logs: openclaw gateway logs              ${CYAN}║${NC}"
+echo -e "${CYAN}║${NC}  ${BOLD}3.${NC} Terminal UI: openclaw tui               ${CYAN}║${NC}"
 echo -e "${CYAN}║${NC}                                              ${CYAN}║${NC}"
-echo -e "${CYAN}║${NC}  ${DIM}openclaw.ai — Your bot. Your machine.${NC}      ${CYAN}║${NC}"
+echo -e "${CYAN}║${NC}  ${DIM}Want monitoring & auto-repair?${NC}              ${CYAN}║${NC}"
+echo -e "${CYAN}║${NC}  ${DIM}→ clawmechanic.ai${NC}                           ${CYAN}║${NC}"
 echo -e "${CYAN}╚══════════════════════════════════════════════╝${NC}"
 echo ""
-echo -e "  ${CYAN}→ Starting your bot...${NC}"
-sleep 2
 exec openclaw tui </dev/tty
